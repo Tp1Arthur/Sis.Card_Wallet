@@ -1,4 +1,5 @@
 using System;
+using Sis_Card_Wallet.Menus;
 
 namespace Sis_Card_Wallet
 {
@@ -54,6 +55,7 @@ namespace Sis_Card_Wallet
                 {
                     case 1:
                         Console.WriteLine("Adicionar Cartões: em construção.");
+                        AdicionarCartao.Executar();
                         break;
 
                     case 2:
