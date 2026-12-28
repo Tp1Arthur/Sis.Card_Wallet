@@ -57,17 +57,20 @@ namespace Sis_Card_Wallet
                         Console.WriteLine("Adicionar Cartões: em construção.");
                         AdicionarCartao.Executar();
                         break;
-
+                        
                     case 2:
                         Console.WriteLine("Listar Cartões: em construção.");
+                        ListarCartoes.Executar();
                         break;
 
                     case 3:
                         Console.WriteLine("Gerenciar Cartões: em construção.");
+                        GerenciarCartoes.Executar();
                         break;
 
                     case 4:
                         Console.WriteLine("Carteira digital de estudo, com cartões fictícios.");
+                        SobreSistema.Executar();
                         break;
 
                     case 5:
