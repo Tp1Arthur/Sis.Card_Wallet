@@ -1,4 +1,3 @@
-
 using System;
 using System.Linq;
 using System.Globalization;
@@ -7,6 +6,35 @@ namespace Sis_Card_Wallet.Menus
 {
     internal static class AdicionarCartao
     {
+        private readonly record struct FaixaBin(int Inicio, int Fim);
+
+        private static readonly string[] PrefixosEloExatos =
+        [
+            "401178", "401179",
+            "431274", "438935",
+            "451416", "457393",
+            "457631", "457632",
+            "504175", "627780",
+            "636297", "636368", "636369"
+        ];
+
+        private static readonly FaixaBin[] FaixasElo =
+        [
+            new(506699, 506778),
+            new(509000, 509999),
+            new(650031, 650033),
+            new(650035, 650051),
+            new(650405, 650439),
+            new(650485, 650538),
+            new(650541, 650598),
+            new(650700, 650718),
+            new(650720, 650727),
+            new(650901, 650920),
+            new(651652, 651679),
+            new(655000, 655019),
+            new(655021, 655058)
+        ];
+
         public static void Executar()
         {
             Console.Clear();
@@ -17,7 +45,7 @@ namespace Sis_Card_Wallet.Menus
             Console.Write("Número do cartão: ");
             string numero = Console.ReadLine() ?? "";
 
-            numero = numero.Replace(" ", "");
+            numero = numero.Replace(" ", "").Replace("-", "");
 
             // Nome do titular
             Console.Write("Nome impresso no cartão: ");
@@ -29,10 +57,10 @@ namespace Sis_Card_Wallet.Menus
 
             // CVV: entrada descartada, não armazenar
             Console.Write("CVV (não será armazenado): ");
-            string cvv = Console.ReadLine() ?? "";
+            string? cvv = Console.ReadLine();
 
             cvv = null;
-            
+
             Console.Clear();
             Console.WriteLine("=== Resultado da Validação ===");
             Console.WriteLine();
@@ -119,23 +147,22 @@ namespace Sis_Card_Wallet.Menus
         // IDENTIFICAR BANDEIRA
         static string IdentificarBandeira(string numero)
         {
-            if (numero.Length < 6)
+            if (numero.Length < 6 || !numero.All(char.IsAsciiDigit))
                 return "Desconhecida";
 
+            // Elo antes de Visa porque há BINs Elo iniciados em 4 (ex.: 401178, 431274...)
             if (EhElo(numero))
                 return "Elo";
 
-            if (numero.StartsWith("4"))
+            if (numero.StartsWith("4", StringComparison.Ordinal))
                 return "Visa";
 
-            int prefixo2 = int.Parse(numero.Substring(0, 2));
-
-            if (prefixo2 >= 51 && prefixo2 <= 55)
+            if (int.TryParse(numero.AsSpan(0, 2), out int prefixo2) &&
+                prefixo2 is >= 51 and <= 55)
                 return "Mastercard";
 
-            int prefixo6 = int.Parse(numero.Substring(0, 6));
-
-            if (prefixo6 >= 222100 && prefixo6 <= 272099)
+            if (int.TryParse(numero.AsSpan(0, 6), out int prefixo6) &&
+                prefixo6 is >= 222100 and <= 272099)
                 return "Mastercard";
 
             return "Desconhecida";
@@ -144,38 +171,25 @@ namespace Sis_Card_Wallet.Menus
         // IDENTIFICAR ELO
         static bool EhElo(string numero)
         {
-            string[] prefixos =
-            {
-                "401178", "401179",
-                "431274", "438935",
-                "451416", "457393",
-                "457631", "457632",
-                "504175", "627780",
-                "636297", "636368", "636369"
-            };
+            if (numero.Length < 6 || !numero.All(char.IsAsciiDigit))
+                return false;
 
-            foreach (string prefixo in prefixos)
+            foreach (string prefixo in PrefixosEloExatos)
             {
-                if (numero.StartsWith(prefixo))
+                if (numero.StartsWith(prefixo, StringComparison.Ordinal))
                     return true;
             }
 
-            int bin = int.Parse(numero.Substring(0, 6));
+            if (!int.TryParse(numero.AsSpan(0, 6), out int bin))
+                return false;
 
-            return
-                (bin >= 506699 && bin <= 506778) ||
-                (bin >= 509000 && bin <= 509999) ||
-                (bin >= 650031 && bin <= 650033) ||
-                (bin >= 650035 && bin <= 650051) ||
-                (bin >= 650405 && bin <= 650439) ||
-                (bin >= 650485 && bin <= 650538) ||
-                (bin >= 650541 && bin <= 650598) ||
-                (bin >= 650700 && bin <= 650718) ||
-                (bin >= 650720 && bin <= 650727) ||
-                (bin >= 650901 && bin <= 650920) ||
-                (bin >= 651652 && bin <= 651679) ||
-                (bin >= 655000 && bin <= 655019) ||
-                (bin >= 655021 && bin <= 655058);
+            foreach (FaixaBin faixa in FaixasElo)
+            {
+                if (bin >= faixa.Inicio && bin <= faixa.Fim)
+                    return true;
+            }
+
+            return false;
         }
 
         // VALIDAR DATA DE VALIDADE
